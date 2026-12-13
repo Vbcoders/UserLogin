@@ -1,7 +1,7 @@
 {
   "rules": {
     "chats": { ".read": "auth != null", "$messageId": { ".write": "auth != null", ".validate": "newData.hasChildren(['uid','recipientUid','timestamp']) && newData.child('uid').isString() && newData.child('recipientUid').isString() && newData.child('timestamp').exists()" } },
-    "users": { "$uid": { ".read": "auth != null", ".write": "auth != null && $uid === auth.uid" } },
+    "users": { ".read": "auth != null", "$uid": { ".read": "auth != null", ".write": "auth != null && $uid === auth.uid" } },
     "e2eeKeys": { "$uid": { ".read": "auth != null", ".write": "auth != null && $uid === auth.uid" } },
     "presence": { ".read": "auth != null", "online": { "$uid": { ".write": "auth != null && $uid === auth.uid" } }, "typing": { "$uid": { ".write": "auth != null && $uid === auth.uid" } } },
     "faceAuth": { "$uid": { ".read": "auth != null && $uid === auth.uid", ".write": "auth != null && $uid === auth.uid && !data.exists() && newData.hasChildren(['descriptor','createdAt','version']) && newData.child('descriptor').hasChildren() && newData.child('version').val() === 1" } }
