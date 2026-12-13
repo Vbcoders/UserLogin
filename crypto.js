@@ -84,77 +84,7 @@
     });
   }
 
-  function pairMatches(m, uid, other) {
-    return !!m && ((m.uid === uid && m.recipientUid === other) || (m.uid === other && m.recipientUid === uid));
-  }
-
-  function getChatRows(snap, uid) {
-    const rows = [];
-    let other = null;
-    snap.forEach(x => {
-      const m = x.val();
-      if (!m || !m.uid || !m.recipientUid) return;
-      if (m.uid === uid) other = other || m.recipientUid;
-      else if (m.recipientUid === uid) other = other || m.uid;
-    });
-    snap.forEach(x => {
-      const m = x.val();
-      if (!m || !pairMatches(m, uid, other)) return;
-      rows.push({...m,key:x.key});
-    });
-    rows.sort((a,b)=>(a.timestamp||0)-(b.timestamp||0));
-    return {rows, other};
-  }
-
-  async function markReceipts() {
-    const user = firebase.auth().currentUser;
-    if (!user) return;
-    const snap = await firebase.database().ref('chats').once('value');
-    const {rows} = getChatRows(snap, user.uid);
-    const visible = document.visibilityState === 'visible';
-    const updates = {};
-    rows.forEach(m => {
-      if (m.uid !== user.uid && m.recipientUid === user.uid) {
-        if (m.deliveryStatus !== 'read') updates['chats/' + m.key + '/deliveryStatus'] = visible ? 'read' : 'delivered';
-        if (visible) updates['chats/' + m.key + '/readAt'] = firebase.database.ServerValue.TIMESTAMP;
-        else if (!m.deliveredAt) updates['chats/' + m.key + '/deliveredAt'] = firebase.database.ServerValue.TIMESTAMP;
-      }
-    });
-    if (Object.keys(updates).length) await firebase.database().ref().update(updates).catch(()=>{});
-    updateReceiptLabels(rows, user.uid);
-  }
-
-  function updateReceiptLabels(rows, uid) {
-    const domRows = Array.from(document.querySelectorAll('#messages .row'));
-    rows.forEach((m, i) => {
-      if (m.uid !== uid || !domRows[i]) return;
-      const meta = domRows[i].querySelector('.meta');
-      if (!meta) return;
-      const time = new Date(m.timestamp || Date.now()).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
-      const status = m.deliveryStatus === 'read' ? '✓✓' : m.deliveryStatus === 'delivered' ? '✓✓' : '✓';
-      meta.textContent = time + '  ' + status;
-      meta.classList.remove('receipt-sent','receipt-delivered','receipt-read');
-      meta.classList.add(m.deliveryStatus === 'read' ? 'receipt-read' : m.deliveryStatus === 'delivered' ? 'receipt-delivered' : 'receipt-sent');
-    });
-  }
-
-  let receiptTimer = null;
-  function startReceipts() {
-    const run = () => {
-      clearTimeout(receiptTimer);
-      receiptTimer = setTimeout(async () => {
-        try { await markReceipts(); } catch (_) {}
-      }, 350);
-    };
-    run();
-    document.addEventListener('visibilitychange', run);
-    const messages = get('messages');
-    if (messages) new MutationObserver(() => { installReplyJump(); run(); }).observe(messages,{childList:true,subtree:true});
-    setInterval(run, 2500);
-  }
-
   function start() {
-    startReceipts();
     installReplyJump();
   }
 
