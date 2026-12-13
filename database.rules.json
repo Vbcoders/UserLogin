@@ -1,6 +1,6 @@
 {
   "rules": {
-    "chats": { ".read": "auth != null", "$messageId": { ".write": "auth != null", ".validate": "newData.hasChildren(['uid','toUid','timestampMs']) && newData.child('uid').isString() && newData.child('toUid').isString() && newData.child('timestampMs').exists()" } },
+    "chats": { ".read": "auth != null", "$messageId": { ".write": "auth != null", ".validate": "newData.hasChildren(['uid','recipientUid','timestamp']) && newData.child('uid').isString() && newData.child('recipientUid').isString() && newData.child('timestamp').exists()" } },
     "users": { "$uid": { ".read": "auth != null", ".write": "auth != null && $uid === auth.uid" } },
     "e2eeKeys": { "$uid": { ".read": "auth != null", ".write": "auth != null && $uid === auth.uid" } },
     "presence": { ".read": "auth != null", "online": { "$uid": { ".write": "auth != null && $uid === auth.uid" } }, "typing": { "$uid": { ".write": "auth != null && $uid === auth.uid" } } },
